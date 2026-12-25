@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081322"><link rel="manifest" href="/manifest.webmanifest">
+<title>ROYAL AI Advanced</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081322;color:#edf4ff;font:16px system-ui,sans-serif}
+header{padding:16px;background:#102039;border-bottom:1px solid #2a405f;display:flex;align-items:center;gap:12px;position:sticky;top:0}
+.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#3986f6,#172e52);display:grid;place-items:center;font-size:23px}
+h1{font-size:19px;margin:0}.muted{color:#a6b6ce;font-size:12px}
+main{max-width:760px;margin:auto;padding:13px;display:grid;gap:12px}
+.card{background:#14243c;border:1px solid #2a405f;border-radius:17px;padding:14px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}.tools button,.action{border:1px solid #385274;background:#1b304c;color:#dceaff;border-radius:12px;padding:9px 11px}
+#chat{min-height:42vh;max-height:55vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:94%;padding:11px 13px;border-radius:14px;white-space:pre-wrap;line-height:1.45}.bot{background:#203753;align-self:flex-start}.user{background:#24599b;align-self:flex-end}
+form{display:flex;gap:8px;position:sticky;bottom:0;background:#081322;padding:5px 0 env(safe-area-inset-bottom)}
+input{min-width:0;flex:1;padding:13px;border-radius:13px;border:1px solid #405575;background:#101e32;color:white;font:inherit}
+button.send{border:0;border-radius:13px;background:#80b3ff;color:#071426;font-weight:700;padding:0 16px}
+small{color:#a6b6ce}.status{font-size:12px;color:#a6b6ce}
+</style></head>
+<body>
+<header><div class="logo">✦</div><div><h1>ROYAL AI</h1><div class="muted">Advanced Personal Assistant · हिंदी</div></div></header>
+<main>
+<section class="card"><b>नमस्ते! ROYAL AI तैयार है।</b><p class="muted">चैट, स्थानीय बातचीत की हिस्ट्री और Voice इनपुट का इंटरफेस। असली AI और वेब सर्च के लिए सर्वर पर सेवाएँ कॉन्फ़िगर करनी होंगी।</p>
+<div class="tools"><button id="voice">🎙️ बोलकर लिखें</button><button id="speak">🔊 जवाब सुनें: चालू</button><button id="clear">हिस्ट्री साफ़ करें</button></div></section>
+<section class="card" id="chat" aria-live="polite"></section>
+<form id="form"><input id="prompt" placeholder="अपना सवाल लिखो…" autocomplete="off"><button class="send">भेजें</button></form>
+<section class="card"><b>स्थिति</b><p class="status" id="status">AI सर्वर की स्थिति जाँची जा रही है…</p><p class="muted">Memory इस डिवाइस के ब्राउज़र में रहती है। अभी दूसरे डिवाइस से सिंक नहीं होती। इंटरनेट सर्च तभी चलेगी जब सुरक्षित Search API सर्वर में जोड़ी जाएगी।</p></section>
+</main>
+<script>
+const chat=document.querySelector('#chat'),form=document.querySelector('#form'),input=document.querySelector('#prompt'),statusEl=document.querySelector('#status');
+let speakOn=true;
+function add(role,text,save=true){const d=document.createElement('div');d.className='msg '+role;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;if(save){const h=JSON.parse(localStorage.getItem('royal_history')||'[]');h.push({role,text});localStorage.setItem('royal_history',JSON.stringify(h.slice(-80)));}}
+function load(){const h=JSON.parse(localStorage.getItem('royal_history')||'[]');if(!h.length)add('bot','नमस्ते! मैं ROYAL AI हूँ। अपना सवाल लिखो या Voice बटन दबाओ।',false);else h.forEach(x=>add(x.role,x.text,false));}
+load();
+async function check(){try{const r=await fetch('/api/status');const j=await r.json();statusEl.textContent=j.aiConfigured?'AI सर्वर उपलब्ध है।':'वेबसाइट सर्वर चल रहा है; AI मॉडल अभी कॉन्फ़िगर नहीं है।';}catch{statusEl.textContent='यह फाइल सीधे फोन से खुली है। AI चलाने के लिए इसे सर्वर पर होस्ट करना होगा।';}}
+check();
+form.addEventListener('submit',async e=>{e.preventDefault();const q=input.value.trim();if(!q)return;input.value='';add('user',q);const wait=document.createElement('div');wait.className='msg bot';wait.textContent='जवाब तैयार हो रहा है…';chat.appendChild(wait);try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q})});const j=await r.json();wait.remove();const answer=j.reply||j.error||'अभी जवाब नहीं मिला।';add('bot',answer);if(speakOn&&'speechSynthesis'in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(answer));}}catch{wait.remove();add('bot','AI सर्वर से कनेक्शन नहीं हुआ। यह ऐप अभी सीधे लोकल फाइल से खुला है; इसे सर्वर पर होस्ट करके AI कॉन्फ़िगर करना होगा।');}});
+document.querySelector('#clear').onclick=()=>{localStorage.removeItem('royal_history');chat.innerHTML='';add('bot','हिस्ट्री साफ़ कर दी गई।');};
+document.querySelector('#speak').onclick=e=>{speakOn=!speakOn;e.target.textContent='🔊 जवाब सुनें: '+(speakOn?'चालू':'बंद');};
+document.querySelector('#voice').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){add('bot','इस ब्राउज़र में Voice typing उपलब्ध नहीं है। Keyboard का माइक्रोफोन इस्तेमाल कर सकते हो।');return;}const rec=new SR();rec.lang='hi-IN';rec.onresult=e=>{input.value=e.results[0][0].transcript;};rec.start();};
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('/sw.js').catch(()=>{});
+</script></body></html>
