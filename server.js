@@ -2,7 +2,7 @@ const express=require('express');
 const path=require('path');
 const app=express();
 app.use(express.json({limit:'20kb'}));
-app.use(express.static(path.join(__dirname,'public')));
+app.use(express.static(__dirname));
 app.get('/api/status',(req,res)=>res.json({aiConfigured:Boolean(process.env.AI_API_URL&&process.env.AI_API_KEY)}));
 app.post('/api/chat',async(req,res)=>{
   const message=String(req.body?.message||'').trim();
